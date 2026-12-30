@@ -33,10 +33,10 @@ static func _make_facade_textures(seed_val: int, tint: Color) -> Dictionary:
 				albedo_img.set_pixel(x, y, col)
 				rough_img.set_pixel(x, y, Color(0.08, 0.08, 0.08))
 				# Lit window interiors ~35% of rooms
-				var room_hash := ((x / 16) * 73856093) ^ ((y / 16) * 19349663) ^ seed_val
-				var lit := (abs(room_hash) % 10) < 3
+				var room_hash: int = ((x / 16) * 73856093) ^ ((y / 16) * 19349663) ^ seed_val
+				var lit: bool = (absi(room_hash) % 10) < 3
 				if lit:
-					var warm := Color(1.0, 0.84, 0.56) if (abs(room_hash) % 3 != 0) else Color(0.65, 0.88, 1.0)
+					var warm: Color = Color(1.0, 0.84, 0.56) if (absi(room_hash) % 3 != 0) else Color(0.65, 0.88, 1.0)
 					emit_img.set_pixel(x, y, warm * 0.68)
 				else:
 					emit_img.set_pixel(x, y, Color.BLACK)

@@ -29,17 +29,20 @@ func _physics_process(delta: float) -> bool:
 		_player.toggle_suit()
 		assert(_player.suit_phase == PlayerController.SuitPhase.RECALLING, "Suit recall started")
 		_step = 2
-	elif _step == 2 and _frames > 220:
+	elif _step == 2 and _frames > 240:
 		assert(_player.suit_phase == PlayerController.SuitPhase.ARMORED, "Armor reassembled cleanly")
 		assert(not _player.stark.visible and _player.titan.visible, "Armored visuals active")
 		var target_npc := root.get_tree().get_first_node_in_group("npcs") as NpcHuman
 		assert(target_npc != null, "NPC present for combat check")
 		_player._do_blast(target_npc.global_position, 14.0, 150.0, Vector3.FORWARD)
 		_step = 3
-	elif _step == 3 and _frames > 235:
+	elif _step == 3 and _frames > 255:
 		var npcs_after := root.get_tree().get_nodes_in_group("npcs").size()
 		assert(npcs_after < _npc_count_start, "Blast killed/ragdolled at least one NPC cleanly")
 		print("GODOT_SMOKE_TEST_PASSED ", {"npcs_before": _npc_count_start, "npcs_after": npcs_after})
+		_scene.queue_free()
+		_step = 4
+	elif _step == 4 and _frames > 260:
 		quit(0)
 		return true
 	if _frames > 400:

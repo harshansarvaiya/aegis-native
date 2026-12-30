@@ -198,7 +198,7 @@ func _fire_ray_shot(max_dist: float, radius: float, dmg: float) -> void:
 	var q := PhysicsRayQueryParameters3D.create(start, start + dir * max_dist)
 	q.exclude = [get_rid()]
 	var hit := space.intersect_ray(q)
-	var end_pt := hit["position"] if not hit.is_empty() else (start + dir * max_dist)
+	var end_pt: Vector3 = hit.get("position", start + dir * max_dist)
 
 	var chest_pos := global_position + Vector3(0.0, 1.32, 0.0)
 	var span := maxf(0.1, chest_pos.distance_to(end_pt))
