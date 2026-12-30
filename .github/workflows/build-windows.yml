@@ -1,0 +1,70 @@
+name: Build Windows Executable (.exe)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.3-stable"
+      TEMPLATE_DIR: "${{ runner.home }}/.local/share/godot/export_templates/4.3.stable"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install utilities
+        run: sudo apt-get update && sudo apt-get install -y wget unzip zip
+
+      - name: Download Godot 4.3 headless & export templates
+        run: |
+          mkdir -p /tmp/godot "$TEMPLATE_DIR"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O /tmp/godot/godot.zip
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /tmp/godot/godot
+          chmod +x /tmp/godot/godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -O /tmp/godot/templates.tpz
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* "$TEMPLATE_DIR/"
+
+      - name: Import project & GLB 3D assets
+        run: /tmp/godot/godot --headless --path . --import --quit
+
+      - name: Run Godot headless smoke test (Tony Stark, Suit Recall, NPC Ragdoll)
+        run: /tmp/godot/godot --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Export standalone Windows AEGIS.exe
+        run: |
+          mkdir -p build
+          /tmp/godot/godot --headless --path . --export-release "Windows Desktop" build/AEGIS.exe
+          test -f build/AEGIS.exe
+          printf '@echo off\r\nAEGIS.exe --rendering-driver opengl3\r\n' > build/Launch_SafeMode_OpenGL.bat
+          cp README.md build/HOW_TO_PLAY.txt
+          (cd build && zip -r ../AEGIS-Windows.zip AEGIS.exe Launch_SafeMode_OpenGL.bat HOW_TO_PLAY.txt)
+          ls -lh build/ AEGIS-Windows.zip
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AEGIS-Windows
+          path: AEGIS-Windows.zip
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          make_latest: true
+          name: AEGIS Native Windows (.exe)
+          body: |
+            Standalone Windows `.exe` built automatically with Godot 4.3 Forward+ (Vulkan PBR lighting, SSR reflections, SSAO, Volumetric Fog, Tony Stark GTA-inspired movement, Iron Man suit assembly & recall, destructible buildings, and physics ragdoll NPCs).
+
+            **How to run on Windows (no Unreal/Godot install needed):**
+            1. Download **`AEGIS-Windows.zip`** below and extract it.
+            2. Double-click **`AEGIS.exe`** (or run `Launch_SafeMode_OpenGL.bat` if your GPU driver doesn't support Vulkan).
+          files: AEGIS-Windows.zip
